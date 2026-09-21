@@ -3,20 +3,23 @@
 <a name="introduction"></a>
 ## Introduction
 
-Write an introduction for this document, detailing the goals and purpose so the reader knows what to expect.
+This document is a guide for learning Time Sensitive Networking (TSN) basic features using Microchip Velocity Switches and the Keysight Novus Mini. This document will cover hardware and software setup, TSN configuration, and TSN test results.
 
 <a name="table-of-contents"></a>
 ## Table of Contents
 
 - [Introduction](#introduction)
-- [Table of Contents](#table-of-contents)
-- [Features](#features)
-- [Demo Requirements](#demo-requirements)
-- [Demo Prerequisites](#demo-prerequisites)
-- [Setting Up the Demo](#setting-up-the-demo)
-  - [Setting Up the Hardware](#setting-up-the-hardware)
-  - [(Optional) Setting up the Serial Terminal](#optional-setting-up-the-serial-terminal)
-- [Running the Demo](#running-the-demo)
+- [Blueprint Requirements](#blueprint-requirements)
+- [Blueprint Prerequisites](#blueprint-prerequisites)
+- [Blueprint Setup](#blueprint-setup)
+  - [Hardware Setup](#hardware-setup)
+  - [Software Setup](#software-setup)
+- [Using the Blueprint](#using-the-blueprint)
+  - [Testing the Endpoints](#testing-the-endpoints)
+  - [TSN Features](#tsn-features)
+    - [gPTP (IEEE 802.1AS)](#gptp-ieee-8021as)
+    - [TAS (IEEE 802.1Qbv)](#tas-ieee-8021qbv)
+    - [CBS (IEEE 802.1Qav)](#cbs-ieee-8021qav)
 - [Design Overview](#design-overview)
 - [Appendix A: Troubleshooting Guide](#appendix-a-troubleshooting-guide)
   - [LED Status Decoding](#led-status-decoding)
@@ -25,83 +28,297 @@ Write an introduction for this document, detailing the goals and purpose so the 
 - [Documentation and Support](#documentation-and-support)
 - [Glossary](#glossary)
 
-<a name="features"></a>
-## Features
-
-List the TSN features covered in this document
-
-
-<a name="demo-requirements"></a>
-## Demo Requirements
-
-The following table lists the hardware and software components required to run the demo. (Make sure you include cables, PCs etc, be comprehensive). And for documentation, include this guide along with docs for the different devices used.
-
+<a name="blueprint-requirements"></a>
+## Blueprint Requirements
+Components required for this blueprint are found in ***Table 1*** below. 
 <div>
-  <p align="center"><b>Table 1.</b> Demo Requirements</p>
+  <p align="center"><b>Table 1.</b> Blueprint Requirements</p>
 <div align="center">
 
 | Category | Requirement | Description |
 | :---: | :--- | :--- |
-| **Hardware** | **TODO** | TODO |
-| **Hardware** | **TODO** | TODO |
-| **Hardware** | **TODO** | TODO |
-| **Hardware** | **TODO** | TODO |
-| **Software** | **TODO** | TODO |
-| **Documentation** | **TODO** | TODO |
-| **Documentation** | **TODO** | TODO |
+| **Hardware** | **Keysight Novus Mini** | Network Endpoint |
+| **Hardware** | **Velocity Switch EV23X71A** | Network Switch (Firmware Version: PelocitySP-v2026.06-1LAN969x)|
+| **Hardware** | **(4x) Ethernet Cables** | Ethernet Connection Cables |
+| **Hardware** | **(2x) USB Cables** | USB Connection Cables |
+| **Hardware** | **Linux Computer** | Linux Computer Capable of Elevated Permissions (Ubuntu 22.04 was used for guides in this blueprint)|
+| **Software** | **VelocityDrive SP** | VelocityDrive Software Support Package (SP) (Commit #7101733)|
+| **Software** | **VelocityDrive CT** | VelocityDrive Configuration Tool (CT) (V. 2025.07.12)|
+| **Software** | **Serial Communication** | (Minicom or other) Software for Serial Communication with the Network Switch |
+| **Documentation** | **VelocityDrive CT User Guide** | User guide for VelocityDrive CT |
+| **Documentation** | **VelocityDrive SP Guide** | User guide for VelocityDrive SP |
 
 </div>
 </div>
 
-<a name="demo-prerequisites"></a>
-## Demo Prerequisites
+<a name="blueprint-prerequisites"></a>
+## Blueprint Prerequisites
 
-Before you start the demo, ensure that the following components are in place:
+It is assumed that both Git and Docker are already installed and available on your machine.
 
-TODO: VelocityDriveSW
+To verify that docker is installed run the following command and verify the output.
+
+```
+$ docker --help
+Usage:  docker [OPTIONS] COMMAND
+
+A self-sufficient runtime for containers
+
+Common Commands:
+  run         Create and run a new container from an image
+  exec        Execute a command in a running container
+  ps          List containers
+  build       Build an image from a Dockerfile
+  pull        Download an image from a registry
+  push        Upload an image to a registry
+  images      List images
+  login       Authenticate to a registry
+  logout      Log out from a registry
+  search      Search Docker Hub for images
+  version     Show the Docker version information
+  info        Display system-wide information
+
+  ...
+  ```
+
+To verify that git is installed run the following command and verify the output.
+
+```
+$ git --help
+usage: git [--version] [--help] [-C <path>] [-c <name>=<value>]
+           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]
+           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--bare]
+           [--git-dir=<path>] [--work-tree=<path>] [--namespace=<name>]
+           [--super-prefix=<path>] [--config-env=<name>=<envvar>]
+           <command> [<args>]
+
+...
+```
+
+If you do not have docker and git utilities installed and are running a Linux distribution that has ``apt`` you can run the following commands to install the utilities.
+
+```
+$ sudo apt install docker.io
+
+$ sudo apt install git
+```
+
+<a name="blueprint-setup"></a>
+## Blueprint Setup
+
+To configure the blueprint, follow these steps:
+
+1. Hardware setup
+1. Software setup
 
 
-<a name="setting-up-the-demo"></a>
-## Setting Up the Demo
+<a name="hardware-setup"></a>
+### Hardware Setup
 
-To set up the demo, follow these steps:
+This section defines how to set up the hardware. The Keysight Novus Mini acts as the endpoints. The Velocity Switch EV23X71A is the network switch. Use the following diagrams and instructions to set up the hardware. 
 
-1. Set up the hardware.
-2. (Optional) Set up the serial terminal.
+![TSN_TOPOLOGY](./resources/blueprint_topology.png)
+<h4 align="center">Blueprint Schematic</h4>
+
+<br>
+<br>
+
+![switch_connections](./resources/ethernet_connector_faces.png)
+<h4 align="center">Recommended Velocity Switch EV23X71A Ports</h4>
+<br>
+<br>
+
+![switch_USB](./resources/switch_usb.png)
+<h4 align="center">USB Port callout on Velocity Switch EV23X71A Network Switch</h4>
+<br>
+<br>
+
+1. Use the USB C port of the Velocity Switch EV23X71A to connect to the Linux Computer via USB.
+
+1. Use the maintenance port of the Keysight Novus Mini to connect to the Linux Computer via Ethernet.
+
+1. Connect the Keysight Novus Mini Port 3 to the Velocity Switch EV23X71A using Ethernet as shown above. 
+
+1. Connect the Keysight Novus Mini Port 4 to the Velocity Switch EV23X71A using Ethernet as shown above. 
+
+1. Supply power to the Keysight Novus Mini.
+
+1. Press the reset button on the Keysight Novus Mini.
+
+1. Supply power to the Velocity Switch EV23X71A using the barrel jack.
+
+1. Actuate the power switch to turn on the Velocity Switch EV23X71A.
+
+1. Supply power the the Linux Computer. 
+
+1. Turn on the Linux Computer.
+
+<a name="software-setup"></a>
+### Software Setup
+
+<a name="verify-switch-firmware"></a>
+#### Verify Switch Firmware
+
+The serial terminal can be used to confirm the firmware version of the switch. The communication protocol used, MUP1CC, is not human readable, but can still be used to confirm the firmware version. 
+
+To begin, open a serial connection the switch using minicom. The user may use any serial monitor of their choice, but the serial monitor must be set up to use a 115200 baud rate, no parity or flow control, 8 data bits, and 1 stop bit. For the purpose of this guide Minicom was used. Copy and paste the command below: 
+
+``$ sudo minicom -b 115200 -D /dev/ttyACM0``
+
+Once in Minicom, enter ``>p<<8553`` into the console (either by typing or copy and pasting). If you choose to type it out, you will not be able to see what you are typing as you type it. Once finished you should see a message from the switch appear in the terminal automatically. The firmware version of the switch is defined by the text characters between the ``>`` and ``<``. the characters following the ``<`` is a four digit checksum. Beyond this it is practically impossible to use the MUP1 interface with a classic terminal emulator (like Minicom). If your firmware is not up to date, refer to the documentation that details updating the network switch firmware [here](https://microchip-ung.github.io/velocitydrivesp-documentation/vd-docs/doc-sw-packets.html).
+
+![P8553_result](./resources/p8553_result.png)
+
+#### VelocityDrive SP Install & Verification
+In order to gain access to the VelocityDrive SP you will need to clone the Git repository using a series of linux commands. To clone the repository, copy the command below: 
+
+Clone the VelocityDrive SP repository: 
+
+``$ git clone https://github.com/microchip-ung/velocitydrivesp-support -b main``
+
+Once the repository is cloned and installed on your local machine, enter the cloned repository changing to it's directory. 
+
+Enter the Velocity Drive SP directory: 
+
+``$ cd velocitydrivesp-support/``
+
+Verify that VelocityDrive SP is functioning by getting the running configuration using the command below. By getting the running configuration from the EV23X71A Network switch, we confirm that VelocityDrive SP is able to communicate directly with the network switch.
+
+``dr mup1cc -d /dev/ttyACM0 -m get``
+
+Once run, if successful, the terminal will display a message stating that a serial port has been opened, and will be followed by various lines of configuration text.
 
 
-<a name="setting-up-the-hardware"></a>
-### Setting Up the Hardware
 
-TODO: Do we want to put a diagram here?
+### Setting up the VelocityDrive Configuration tool (CT)
 
-TODO: Put hw setup instructions here.
+In order to set different configurations at large, or configure patches to the switch, you will use the VelocityDrive CT. Download the tool [here](http://mscc-ent-open-source.s3-website-eu-west-1.amazonaws.com/?prefix=public_root/velocitydrivect/2025.06/). Once you have access to download the VelocityDrive CT, download the most recent tarball of the VelocityDrive CT (UI, not CLI). The image shown below shows the version downloaded for this Blueprint from the download site.
 
-<a name="optional-setting-up-the-serial-terminal"></a>
-### (Optional) Setting up the Serial Terminal
+![CT_Download](./resources/which_ct.png)
 
-To set up the serial terminal, perform the following steps:
+After you have downloaded the correct VelocityDrive CT, move the tarball file to the directory of your choice, and then run the following command to extract the tarball.
 
-TODO: Put steps to talk to the switch over serial to confirm FW version.
+Command: 
 
-<a name="running-the-demo"></a>
-## Running the Demo
+``$ tar -xf Microchip_VelocityDRIVE_CT-UI-linux-2025.07.12.tgz``
 
-### Ethernet Test with the endpoints
+Once you have extracted the program, open a graphic based file explorer, and navigate to the newly created directory with the same name as your downloaded tarball. The newly created folder shares the same name, but does not have the .tgz appended at the end. 
 
-Put instructions to do the ethernet tests between the two Novus endpoints and the switch.
+![sw_folder](./resources/software_folder.png)
 
-### gPTP Feature
+Once you have opened the correct software folder, go ahead and run the software. Select and run the  file shown below.
 
-TODO
+![run_sw](./resources/runner.png)
 
-### TAS Feature
+From here, the software setup is complete. Refer to the TSN Features setup for further guidance on feature configuration. Below is what the running VelocityDrive CT should look like initially when running.
 
-TODO
+![CT_running](./resources/ct_running.png)
 
-### CBS Feature
+<a name="using-the-blueprint"></a>
+## Using The Blueprint
 
-TODO
+### Testing the Endpoints
+
+Before configuring TSN on the network switch, a basic ethernet test with the endpoints will be completed to verify their operation. The Keysight Novus Mini is used for the feature configuration in this guide; if you are utilizing a different endpoint configuration, or you have already confirmed the proper operation of your endpoints, you can skip to the [TSN Features](#tsn-features) section of this guide to begin configuring TSN features on the network switch. To begin endpoint operation verification, the user must first enter the Keysight Novus Mini platform suite. To enter the suite, the user must enter the address of the network switch (format example: "172.16.0.2") in the address bar of any web browser like Google Chrome, or Firefox. Once in the platform the user must then select **IxNetwork**, the leftmost option of the three center options, to enter the appropriate setup suite for this configuration. 
+
+![login_dashboard_novus](./resources/novus_dash.png)
+
+Once in the appropriate suite, select the **Files** button in the top left corner of the suite.
+
+![Files_Button](./resources/files_button.png)
+
+From there, select the **New** button.
+
+![New_Button](./resources/new_button.png)
+
+After selecting ***New**, select the **New Config** button.
+
+![New_Configuration](./resources/new_config.png)
+
+The suite will prompt you to confirm that you would like to create a New Configuration (Config). Select **OK**.
+
+![New_Config_OK](./resources/ok_new_config.png)
+
+After the new configuration menu has been brought up, select the **Samples** tab on the left area of the suite.
+
+![Samples](./resources/samples_button.png)
+
+Once in the **Samples** tab menu, select the **Basic** dropdown menu.
+
+![Basic](./resources/basic_dropdown.png)
+
+Select **Ethernet** and the suite will display the **Ethernet Topology** view.
+
+![Ethernet_Topology_View](./resources/eth_topology_view.png)
+
+
+From within the **Ethernet Topology** view, select the icon with the red **X** through it above **1 port**. 
+
+![Port_Sel](./resources/port1_view.png)
+
+Select Port **3**
+
+![Sel_Port_3](./resources/select_port_3.png)
+
+Select **OK**
+
+![Confirm_Port_3](./resources/okay_button_port_sel.png)
+
+After selecting **Port 3**, return your attention to the **Ethernet Topology** area of the suite and select the icon with the red **X** through it above **2 port**. 
+
+![Ethernet_Topology_View](./resources/eth_topology_view.png)
+
+Select Port **4**
+
+![Sel_Port_4](./resources/select_port_4.png)
+
+Select **OK**
+
+![Confirm_Port_4](./resources/okay_button_port_sel.png)
+
+The port configuration for standard best effort ethernet has been completed, it is now time to test that the configuration has been set properly. Select the **Traffic** tab in the top right area of the suite.
+
+![Traffic_Tab](./resources/traffic_tab.png)
+
+Before running the best effort operation test, **left click** on the box below the **Frame Rate** column label (The box to select will be pre-populated with some line rate as a percentage). Once the box has been selected, a menu will pop up, change the value of the **Line Rate** row to **100%**, this allows best effort traffic to flow at the maximum rate possible. 
+
+![Line_Rate_Change](./resources/max_line_rate.png)
+
+Select **OK**
+
+![Line_Rate_OK](./resources/line_rate_okay.png)
+
+Once finished setting the Line Rate to 100% the ethernet test test is ready to begin. Select the **Statistics** tab at the top right of the suite before beginning the test to open the **Statistics** view.
+
+![Statistics](./resources/statistics_view.png)
+
+Once in the **Statistics** view, move your attention to the top left area of the suite and select the **Test** button with the green triangle arrow to the left of it. This will begin testing the best effort ethernet configuration. 
+
+![Test_Button](./resources/test_button.png)
+
+If this is the first time selecting **Test** in the current user session (and on the current configuration), there is a chance the system may take some time to prepare the test. System test preperation progress can be monitored at the top right area of the suite. 
+
+The configuration test results are outputted in the center of the testing suite becuase the **Statistics** page is active. The user may move to other tabs during the test, but cannot modify the test while running, and the user cannot view test statistics without being on the **Statistics** page.
+
+![Verify_Results](./resources/results_verify.png)
+
+<a name="tsn-features"></a>
+## TSN Features
+
+### gPTP (IEEE 802.1AS)
+**Decription**: The Generalized Precision Time Protocol (gPTP), specified by IEEE 802.1AS, provides sub-microsecond time synchronization between network devices. Operating directly at Layer 2 Ethernet for maximum speed and determinism, gPTP avoids standard PTP (IEEE 1588) Layer 3 overhead. The network automatically elects a primary time source—the Grandmaster Clock—via the automated Best Master Clock Algorithm (BMCA). Precise alignment is achieved through strict hardware-timing constraints and a localized peer-to-peer delay measurement mechanism.
+
+**Configuration Steps**: TODO
+
+### TAS (IEEE 802.1Qbv)
+**Description**: The Time Aware Shaper (TAS) coordinates with gPTP (IEEE 802.1AS) as a shared time reference to open and close virtual queue gates. This creates dedicated windows for uninterrupted, high-priority Ethernet traffic while blocking lower-priority traffic. The gates control this flow based on an ever-repeating, programmable timetable.
+
+**Configuration Steps**: TODO
+
+### CBS (IEEE 802.1Qav)
+**Description:** The Credit Based Shaper (CBS) is in compliance with IEEE 802.1Qav. Credit Based Shaping is a data processing algorithm set by the IEEE that allows different queues (VLAN groupings/traffic classes) to transmit data frames using "credits". Frames will only be sent when the number of credits available is greater than or equal to zero. When frames are transmitting, credits decrease at a set rate; when frames are not being sent, available credits increase at a set slope. The two slopes which modify credits are referred to as "Idle" and "Send" slopes. If a queue (port grouping) is the process of sending data and the credit balance drops into the negative, then the queue will finish its transmission and then wait for the Idle slope to recover the credit balance to something greater than 0. The CBS also allows for seperation of high priority traffic classes from regular best effort traffic. When high priority traffic classes are put into "credit debt" from a recent data transmission, best effort traffic is allowed to send its frames until interupted by the higher priority, credit based traffic.
+
+**Configuration Steps**: TODO
 
 <a name="design-overview"></a>
 ## Design Overview
@@ -119,7 +336,7 @@ TODO: Explainer of the design
 ## Appendix A: Troubleshooting Guide
 
 TODO: ADD MORE AS NEEDED
-This appendix lists common issues seen while bringing up the TSN Blueprint demo and how to resolve them.
+This appendix lists common issues seen while bringing the TSN Blueprint "up" and how to resolve them.
 
 <a name="led-status-decoding"></a>
 ### LED Status Decoding
@@ -140,9 +357,31 @@ TODO if needed, make a table like above with Symptom, Likely Cause and Fix heade
 <a name="documentation-and-support"></a>
 ## Documentation and Support
 
-TODO: Links to documentation and possibly this:
+### Microchip VelocityDrive SP Download
+[VelocityDrive SP Download](https://github.com/microchip-ung/velocitydrivesp-support)
+
+### Microchip VelocityDrive CT Download
+[VeloctiyDrive CT Download](http://mscc-ent-open-source.s3-website-eu-west-1.amazonaws.com/?prefix=public_root/velocitydrivect/2025.06/)
+
+### Microchip VelocityDrive SP Guide
+[VelocityDrive SP User Guide](https://microchip-ung.github.io/velocitydrivesp-documentation/vd-docs/doc-getting-started.html)
+
+### Microchip VelocityDrive CT Guide
+[VelocityDrive CT User Guide](https://www.microchip.com/en-us/software-library/velocitydrive-sp)
+
+### Microchip EV23X71A Network Switch Firmware
+[Download Version: 2026-07-10T07:22:21.000Z](http://mscc-ent-open-source.s3-website-eu-west-1.amazonaws.com/?prefix=public_root/velocitydrivesp/bin)
+### Microchip FPGA Support
 Microchip FPGA Support: Contact the Technical Support Center at www.microchip.com/support. Mention the FPGA Device Part number, select an appropriate case category, and upload design files while creating a technical support case.
-Customer Service (non-technical product support): From North America, call 800.262.1060. From the rest of the world, call 650.318.4460. Fax, from anywhere in the world, 650.318.8044.
+
+### Microchip Customer Service
+Customer Service (non-technical product support): 
+
+North America: call 800.262.1060. 
+
+Outside of North America: call 650.318.4460. 
+
+Fax (Global): 650.318.8044.
 
 
 <a name="glossary"></a>
