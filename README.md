@@ -18,6 +18,8 @@ This document is a guide for learning Time Sensitive Networking (TSN) basic feat
   - [Testing the Endpoints](#testing-the-endpoints)
   - [TSN Features](#tsn-features)
     - [gPTP (IEEE 802.1AS)](#gptp-ieee-8021as)
+      - [Description](#description)
+      - [Simple Grandmaster/Slave Configuration Steps](#simple-grandmasterslave-configuration-steps)
     - [TAS (IEEE 802.1Qbv)](#tas-ieee-8021qbv)
     - [CBS (IEEE 802.1Qav)](#cbs-ieee-8021qav)
 - [Design Overview](#design-overview)
@@ -306,9 +308,79 @@ The configuration test results are outputted in the center of the testing suite 
 ## TSN Features
 
 ### gPTP (IEEE 802.1AS)
-**Decription**: The Generalized Precision Time Protocol (gPTP), specified by IEEE 802.1AS, provides sub-microsecond time synchronization between network devices. Operating directly at Layer 2 Ethernet for maximum speed and determinism, gPTP avoids standard PTP (IEEE 1588) Layer 3 overhead. The network automatically elects a primary time source—the Grandmaster Clock—via the automated Best Master Clock Algorithm (BMCA). Precise alignment is achieved through strict hardware-timing constraints and a localized peer-to-peer delay measurement mechanism.
+#### Description
+The Generalized Precision Time Protocol (gPTP), specified by IEEE 802.1AS, provides sub-microsecond time synchronization between network devices. Operating directly at Layer 2 Ethernet for maximum speed and determinism, gPTP avoids standard PTP (IEEE 1588) Layer 3 overhead. The network automatically elects a primary time source—the Grandmaster Clock—via the automated Best Master Clock Algorithm (BMCA). Precise alignment is achieved through strict hardware-timing constraints and a localized peer-to-peer delay measurement mechanism.
 
-**Configuration Steps**: TODO
+#### Simple Grandmaster/Slave Configuration Steps
+
+In this set-up, there will be 2 endpoints with the LAN969x switch in between. One endpoint will act as the grandmaster (GM) and the other endpoint will act as the slave. 
+
+In the VelocityDrive CT, click on the Configurations tab on the top:
+![alt text](./resources/config_menu.png)
+
+Then click the **+** on the right hand side to create a new Configuration.
+
+Open the new configuration and click the bookmark icon to make a local copy of the configuration currently running on the switch:
+![alt text](./resources/data_store.png)
+
+Open the configuration and select **ptp** to configure gPTP:
+
+![alt text](./resources/config_list.png)
+
+Click into **instances -> instance**, then click **Add Item**. The instance index should be 0:
+
+![alt text](./resources/ptp_instance.png)
+
+Click into **instance[instance-index='0']** and add **default-ds**, **ports**, and **servos**:
+
+![alt text](./resources/ptp_instance_fields.png)
+
+Now we will configure each part starting with default-ds. Ensure the domain number is 0, external-port-config-enable is false, instance-enable is true. Ensure priority1 and priority2 are set to 150 and 255 respectively. Compared to the Novus Mini, priority1 and priority2 on the switch must be higher than the setting on the Novus to allow the Novus to be the grandmaster (GM).
+
+![alt text](./resources/ptp_instance_config.png)
+
+
+In servo, open servos, then click **Add Item** to add a servo. Then click into **servo[servo-index='0']**. Ensure that servo-index is set to 0, ltc-index is set to 0 and the servo-type is set to pi:
+
+![alt text](./resources/ptp_servo_config.png)
+
+In ports, open port then click **Add Item** twice to add two ports. Open the first one. Set the port index to the port number that is connected to the master endpoint. In this case, the port number is 11. Add **port-ds** by checking the box below and clicking **Add Selected**:
+
+![alt text](./resources/ptp_port_config.png)
+
+Open **port-ds** and add **port-enable** to the configuration. Ensure this is enabled by setting it to true:
+
+![alt text](./resources/ptp_port_portds_config.png)
+
+Repeat the same steps for port 12 by setting the port index connected to the slave endpoint to 12 and ensuring port 12 is enabled:
+
+![alt text](./resources/ptp_port_list.png)
+
+Now on the IxNetwork, add the **AS2020 Master and Slave 2 domains** sample in Files->Samples->TSN.
+
+![alt text](./resources/ixnetwork-test-sample.png)
+
+Map the master port to a port, in this example, it is mapped to port 3. Map the slave port to a different port, in this example, it is port 4.
+
+![alt text](./resources/ixnetwork-ports.png)
+
+Ensure the multipier is set to 1 on both the master and slave.
+
+Click the Protocol tab, and select PTP on the left-hand side under **Protocol Selection**. Then click the **gPTP** tab. Uncheck **Enable CmIds** for both the master and slave:
+
+![alt text](./resources/ixnetwork-protocol-tab.png)
+
+Then click **Test** to run the test:
+
+![alt text](./resources/ixnetwork-test-button.png)
+
+The passing result is shown here:
+
+![alt text](./resources/ixnetwork-gptp-passing.png)
+
+Click the Statistics tab and select **PTP Drill Down** to see PTP statistics. The offset on the slave should be within a few milliseconds from the GM, which is the exact difference in time between the local clock on the slave and the GM clock. The path delay should also be low, in this case, 23 ns, which is the tavel time the packet spends in the physical cable.
+
+![alt text](./resources/ixnetwork-gptp-ptpdrilldown.png)
 
 ### TAS (IEEE 802.1Qbv)
 **Description**: The Time Aware Shaper (TAS) coordinates with gPTP (IEEE 802.1AS) as a shared time reference to open and close virtual queue gates. This creates dedicated windows for uninterrupted, high-priority Ethernet traffic while blocking lower-priority traffic. The gates control this flow based on an ever-repeating, programmable timetable.
