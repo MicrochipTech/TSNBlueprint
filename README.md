@@ -22,6 +22,8 @@ This document is a guide for learning Time Sensitive Networking (TSN) basic feat
       - [Simple Grandmaster/Slave Configuration Steps](#simple-grandmasterslave-configuration-steps)
     - [TAS (IEEE 802.1Qbv)](#tas-ieee-8021qbv)
     - [CBS (IEEE 802.1Qav)](#cbs-ieee-8021qav)
+      - [Description](#description-1)
+      - [Shaping Queue 0 using VelocityDrive CT GUI](#shaping-queue-0-using-velocitydrive-ct-gui)
 - [Design Overview](#design-overview)
 - [Appendix A: Troubleshooting Guide](#appendix-a-troubleshooting-guide)
   - [LED Status Decoding](#led-status-decoding)
@@ -388,10 +390,118 @@ Click the Statistics tab and select **PTP Drill Down** to see PTP statistics. Th
 **Configuration Steps**: TODO
 
 ### CBS (IEEE 802.1Qav)
-**Description:** The Credit Based Shaper (CBS) is in compliance with IEEE 802.1Qav. Credit Based Shaping is a data processing algorithm set by the IEEE that allows different queues (VLAN groupings/traffic classes) to transmit data frames using "credits". Frames will only be sent when the number of credits available is greater than or equal to zero. When frames are transmitting, credits decrease at a set rate; when frames are not being sent, available credits increase at a set slope. The two slopes which modify credits are referred to as "Idle" and "Send" slopes. If a queue (port grouping) is the process of sending data and the credit balance drops into the negative, then the queue will finish its transmission and then wait for the Idle slope to recover the credit balance to something greater than 0. The CBS also allows for seperation of high priority traffic classes from regular best effort traffic. When high priority traffic classes are put into "credit debt" from a recent data transmission, best effort traffic is allowed to send its frames until interupted by the higher priority, credit based traffic.
+#### Description:
 
-**Configuration Steps**: TODO
+The Credit Based Shaper (CBS) is in compliance with IEEE 802.1Qav. Credit Based Shaping is a data processing algorithm set by the IEEE that allows different queues (VLAN groupings/traffic classes) to transmit data frames using "credits". Frames will only be sent when the number of credits available is greater than or equal to zero. When frames are transmitting, credits decrease at a set rate; when frames are not being sent, available credits increase at a set slope. The two slopes which modify credits are referred to as "Idle" and "Send" slopes. If a queue (port grouping) is the process of sending data and the credit balance drops into the negative, then the queue will finish its transmission and then wait for the Idle slope to recover the credit balance to something greater than 0. The CBS also allows for seperation of high priority traffic classes from regular best effort traffic. When high priority traffic classes are put into "credit debt" from a recent data transmission, best effort traffic is allowed to send its frames until interupted by the higher priority, credit based traffic.
 
+#### Shaping Queue 0 using VelocityDrive CT GUI
+
+In this set-up, there will be 2 endpoints with the LAN969x switch in between. One endpoint will send best effort traffic, and the other will recieve the credit shaped output of the best effort traffic from the Network Switch. 
+
+In the VelocityDrive CT, click on the Configurations tab on the top:
+
+![alt text](./resources/config_menu.png)
+
+Then click the **+** on the right hand side to create a new Configuration.
+
+Open the new configuration and click the bookmark icon to make a local copy of the configuration currently running on the switch:
+
+![alt text](./resources/data_store.png)
+
+To follow this guide, select port 11. To select port 11 open the configuration and click into **interfaces -> interface -> interface[name=11] -> eth-qos ->config -> traffic_class_shapers**:
+
+![alt text](./resources/config_list.png)
+
+Click **Add Item** then click into **traffic_class_shapers[traffic-class=0]**:
+
+![alt text](./resources/traffic_class_shapers.png)
+
+Select **credit-based** and then click **Add Selected**:
+
+![alt text](./resources/add_credit_based.png)
+
+Click into **credit-based**. Select **Idle-slope** and then click **Add Selected**:
+
+![alt text](./resources/add_idle_slope.png)
+
+Enter the desired Idle-Slope for traffic class 0 in Kbps, or follow this example by clicking on ``No Value`` and entering 500 in the box:
+
+![alt text](./resources/modify_idle_slope.png)
+
+To configure more traffic classes, return to the **traffic-class-shapers** section of the resources tree, and select **Add Item** until you have your desired number of traffic classes, and then click into the desired traffic class and follow the steps as previously seen to configure each class individually.
+
+Now, on the IxNetwork select the **Files** button in the top left corner of the suite:
+
+![Files_Button](./resources/files_button.png)
+
+From there, select the **New** button:
+
+![New_Button](./resources/new_button.png)
+
+After selecting **New**, select the **New Config** button:
+
+![New_Configuration](./resources/new_config.png)
+
+The suite will prompt you to confirm that you would like to create a New Configuration (Config). Select **OK**.
+
+![New_Config_OK](./resources/ok_new_config.png)
+
+After the new configuration menu has been brought up, select the **Samples** tab on the left area of the suite:
+
+![Samples](./resources/samples_button.png)
+
+Once in the **Samples** tab menu, select the **Basic** dropdown menu:
+
+![Basic](./resources/basic_dropdown.png)
+
+Select **Ethernet** and the suite will display the **Ethernet Topology** view:
+
+![Ethernet_Topology_View](./resources/eth_topology_view.png)
+
+
+From within the **Ethernet Topology** view, select the icon with the red **X** through it in the box below **Ethernet Topology 1**: 
+
+![Port_Sel](./resources/port1_view.png)
+
+Select Port **3**:
+
+![Sel_Port_3](./resources/select_port_3.png)
+
+Select **OK**:
+
+![Confirm_Port_3](./resources/okay_button_port_sel.png)
+
+After selecting **Port 3**, return your attention to the **Ethernet Topology** area of the suite and select the icon with the red **X** through it in the box below **Ethernet Topology 2**. Then select port **4**:
+
+![Sel_Port_4](./resources/select_port_4.png)
+
+Select **OK**:
+
+![Confirm_Port_4](./resources/okay_button_port_sel.png)
+
+Select the **Traffic** tab in the top right area of the suite:
+
+![Traffic_Tab](./resources/traffic_tab.png)
+
+Before testing the CBS functionality, **left click** on the box below the **Frame Rate** column label (The box to select will be pre-populated with some line rate as a percentage). Once the box has been selected, a menu will pop up, change the value of the **Line Rate** row to **100%**, this allows traffic to flow at the maximum rate possible:
+
+![Line_Rate_Change](./resources/max_line_rate.png)
+
+Select **OK**:
+
+![Line_Rate_OK](./resources/line_rate_okay.png)
+
+Once finished setting the Line Rate to 100%, the ethernet test is ready to begin. Select the **Statistics** tab at the top right of the suite before beginning the test to open the **Statistics** view:
+
+![Statistics](./resources/statistics_view.png)
+
+Once in the **Statistics** view, select the **Test** button with the green triangle arrow to the left of it. This will begin testing the best effort ethernet configuration.
+
+![Test_Button](./resources/test_button.png)
+
+The configuration test results are outputted in the center of the testing suite. The left side of the suite displays the number of bits sent to the switch, and the right side displays the number of bits recieved from the switch. The number of bits recieved from the switch should match the the Idle-Slope configured in the VelocityDrive CT. Confirm that the output has converged to the Idle-Slope that was set to 500 Kbps. 500 Kbps is represented as 0.5 Mbps in the VelocityDrive CT configuration due to automatic scaling.
+
+![Verify_Results](./resources/results_veridy_cbs.png)
 <a name="design-overview"></a>
 ## Design Overview
 
@@ -462,4 +572,12 @@ TODO:
 
 | Term | Definition |
 | --- | --- |
-| **TODO** | TODO |
+| **Velocity Drive CT** | Velocity Drive Configuration Tool |
+| **Velocity Drive SP** | Velocity Drive Support Package    | 
+| **Network Switch**    | A Layer II Network Routing Device | 
+| **Time Sensitive Networking** | Deterministic Networking | 
+| **IEEE** | Institute of Electrical and Electronics Engineers | 
+| **Hardware** | Electronic Hardware/Physical Electronic Device | 
+| **Git** | Version Control Tool |
+| **Docker** | Virtual Environment Software |
+|
