@@ -1,0 +1,11 @@
+# tas_baseline.yaml
+# Fetch full TAS gate parameter table on port 12 (egress/TAS port)
+# Check before any TAS configuration:
+#   gate-enabled:   false  (TAS not running)
+#   config-pending: false  (no pending GCL)
+#   gate-control-entry: [] (GCL empty)
+#   current-time/seconds: note this value for base time calculation
+
+- "/ietf-interfaces:interfaces/interface[name='12']/\
+   ieee802-dot1q-bridge:bridge-port/\
+   ieee802-dot1q-sched-bridge:gate-parameter-table"

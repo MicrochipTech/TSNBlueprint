@@ -1,0 +1,7 @@
+# tas_current_time.yaml
+# Fetch current PTP time from device to calculate admin-base-time.
+# Read current-time/seconds from the output and add 25-35 seconds.
+
+- "/ietf-interfaces:interfaces/interface[name='12']/\
+   ieee802-dot1q-bridge:bridge-port/\
+   ieee802-dot1q-sched-bridge:gate-parameter-table/current-time"

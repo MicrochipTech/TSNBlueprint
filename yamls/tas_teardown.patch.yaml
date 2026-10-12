@@ -1,0 +1,18 @@
+# tas_teardown.patch.yaml
+# Disables TAS on port 12.
+# Step 1: gate-enabled = false
+# Step 2: clear GCL entries
+# Run this at end of every TAS test session.
+
+# ── Step 1: Disable TAS ───────────────────────────────────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/gate-enabled"
+  : false
+
+# ── Step 2: Clear GCL ─────────────────────────────────────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  :

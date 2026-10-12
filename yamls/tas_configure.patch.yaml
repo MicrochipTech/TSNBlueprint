@@ -1,0 +1,139 @@
+# tas_configure.patch.yaml
+# TAS configuration — 8 entries, one TC open at a time
+# Cycle: 999,840 ns (~1 ms) — slots need not land on the hardware tick
+# Each TC slot: 124,980 ns (8 × 124,980 = 999,840) ✓
+#
+# IMPORTANT: Replace BASE_TIME_PLACEHOLDER with current PTP seconds + 35
+# Example: if current-time/seconds = 12009, use 12044
+
+# ── Enable TAS on port 12 ──────────────────────────────────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/gate-enabled"
+  : true
+
+# ── Default gate state (when TAS is between cycles) ───────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/admin-gate-states"
+  : 255      # all gates open between cycles
+
+# ── Cycle time: 999,840 ns ───────────────────────────────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-cycle-time/numerator"
+  : 999840
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-cycle-time/denominator"
+  : 1000000000
+
+# ── Cycle time extension: 10 ms ──────────────────────────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-cycle-time-extension"
+  : 10000000
+
+# ── Admin base time — MUST be future PTP time ────────────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-base-time/seconds"
+  : 'PLACEHOLDER'      # ← replace with current seconds + 120
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-base-time/nanoseconds"
+  : 0
+
+# ── GCL entries — 8 entries, one test TC per slot, TC0 bit ALWAYS set ──
+# TC0 carries gPTP Sync/Follow_Up. If any entry fully closes TC0, gPTP
+# loses sync and TAS timing itself becomes unreliable — see panel below.
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 1
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 1        # TC0 only
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 2
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 3        # TC0 + TC1 (1+2)
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 3
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 5        # TC0 + TC2 (1+4)
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 4
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 9        # TC0 + TC3 (1+8)
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 5
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 17       # TC0 + TC4 (1+16)
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 6
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 33       # TC0 + TC5 (1+32)
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 7
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 65       # TC0 + TC6 (1+64)
+
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/\
+     admin-control-list/gate-control-entry"
+  : index: 8
+    operation-name: ieee802-dot1q-sched:set-gate-states
+    time-interval-value: 124980
+    gate-states-value: 129      # TC0 + TC7 (1+128)
+
+# ── Note on admin-cycle-time-extension ───────────────────────────
+# Default value in the device is 256 ns (very small)
+# We use 10,000,000 ns (10 ms) to allow any in-progress frame
+# to complete transmission before the new GCL cycle begins
+# Increase this if large frames are being dropped at cycle boundaries
+
+# ── Trigger GCL activation at base time ──────────────────────────
+- ? "/ietf-interfaces:interfaces/interface[name='12']/\
+     ieee802-dot1q-bridge:bridge-port/\
+     ieee802-dot1q-sched-bridge:gate-parameter-table/config-change"
+  : true

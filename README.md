@@ -21,8 +21,10 @@ This document is a guide for learning Time Sensitive Networking (TSN) basic feat
       - [Description](#description)
       - [Simple Grandmaster/Slave Configuration Steps](#simple-grandmasterslave-configuration-steps)
     - [TAS (IEEE 802.1Qbv)](#tas-ieee-8021qbv)
+        - [Description](#description-1)
+        - [8 Queue Gates Configuration Steps](#8-queue-gates-configuration-steps)
     - [CBS (IEEE 802.1Qav)](#cbs-ieee-8021qav)
-      - [Description](#description-1)
+      - [Description](#description-2)
       - [Shaping Queue 0 using VelocityDrive CT GUI](#shaping-queue-0-using-velocitydrive-ct-gui)
 - [Design Overview](#design-overview)
 - [Appendix A: Troubleshooting Guide](#appendix-a-troubleshooting-guide)
@@ -385,9 +387,123 @@ Click the Statistics tab and select **PTP Drill Down** to see PTP statistics. Th
 ![alt text](./resources/ixnetwork-gptp-ptpdrilldown.png)
 
 ### TAS (IEEE 802.1Qbv)
-**Description**: The Time Aware Shaper (TAS) coordinates with gPTP (IEEE 802.1AS) as a shared time reference to open and close virtual queue gates. This creates dedicated windows for uninterrupted, high-priority Ethernet traffic while blocking lower-priority traffic. The gates control this flow based on an ever-repeating, programmable timetable.
+#### Description
 
-**Configuration Steps**: TODO
+The Time Aware Shaper (TAS) coordinates with gPTP (IEEE 802.1AS) as a shared time reference to open and close virtual queue gates. This creates dedicated windows for uninterrupted, high-priority Ethernet traffic while blocking lower-priority traffic. The gates control this flow based on an ever-repeating, programmable timetable.
+
+#### 8 Queue Gates Configuration Steps
+
+In this setup, there will be 2 endpoints with the LAN969x switch in between. The switch will be configured to have 8 queue gates or traffic classes running on roughly a 1 ms cycle. Each gate will be open for approximately 125 microseconds.
+
+![alt text](./resources/tas_timeline.png)
+
+Note: Traffic Class 0 (TC0) must remain open for gPTP traffic to continue as the timing relies on gPTP sychronization. Closing it will cause the timing to be unreliable and unexpected behavior in TAS can occur.
+
+To begin, make sure you have the configuration loaded from the [Simple Grandmaster/Slave Configuration Steps](#simple-grandmasterslave-configuration-steps) section. If you have not done so, you can either go to gPTP section and follow the steps there or load the gPTP configuration that is in the configuration directory.
+
+First, click into **ptp->instances->instance-instance[instance-index='0']->servos->servo->servo[servo-index='0']** and set the **ltc-index** to 1:
+
+![alt text](./resources/tas_ptp_ltc_index.png)
+
+Go back to the root by clicking **/ (root)**. Next, click into **bridges->bridge->bridge[name='b0']->component->component[name='c0']->filtering-database->vlan-registration-entry** and click **Add Item**:
+
+![alt text](./resources/tas_vlan_registration_entry.png)
+
+Click into the new item and add **port-map** and **entry-type** and set the vids to **1000** and entry-type to **static**:
+
+![alt text](./resources/tas_vlan_registration_type_id.png)
+
+Next, click into **port-map** and click **Add Item** twice. Click into the first one and set the **port-ref** to 11, then click into **static-vlan-registration-entries** and ensure it is set to **tagged**:
+
+![alt text](./resources/tas_vlan_tagged_entry.png)
+
+Do the same step for the other port on port 12 in the port map.
+
+Go back to the root by clicking **/ (root)**.
+
+Click into **interfaces->interface->interface[name='11']->bridge-port** and set the port-type to **c-vlan-bridge-port**:
+
+![alt text](./resources/tas_interface_bridge_port_type.png)
+
+Next, click into **pcp-decoding-table->pcp-decoding-map** and click **Add Item**. This should add a map with type of 8P0D:
+
+![alt text](./resources/tas_pcp_map_type.png)
+
+Click into **pcp-decoding-map[pcp='8P0D']** and click **Add Item** 8 times to add 8 entries into the PCP mapping table. It should look like this (with priority 7 also there):
+
+![alt text](./resources/tas_pcp_map_list.png)
+
+
+In each item in the mapping, ensure that the **priority-code-point** and **priority** matches. In the image below, a sample for priority 3 is shown:
+
+![alt text](./resources/tas_pcp_map_item_sample.png)
+
+After that, repeat the same steps for port 12 for setting the port-type to **c-vlan-bridge-port** and setting up the **pcp-decoding-table**.
+
+Now, we are going to switch to using the CLI. This was done earlier in the blueprint when using `dr mup1cc` to access the device. The rest of the TAS configuration is going to take place there.
+
+**Note:** Make sure you have the TAS YAML files that are in the repo on your machine as these yaml files will be used to configure the TAS on the switch.
+
+In the terminal, pull the current TAS configuration:
+
+`$ dr mup1cc -d /dev/ttyACM0 -m fetch -i tas_baseline.yaml`
+
+You should see TAS disabled with **gate-enabled** set to false.
+
+In order to set-up TAS properly, the current clock time must be fetched and the TAS configuration must configured to be enabled in a future time.
+
+Fetch the current TAS time:
+
+`$ dr mup1cc -d /dev/ttyACM0 -m fetch -i tas_current_time.yaml`
+
+Copy the current time and edit the `tas_configure_patch.yaml` file. Set the **admin-base-time** with the current time with 120 seconds added to it:
+
+![alt text](./resources/tas_set_admin_base_time.png)
+
+Save the changes to the yaml. Next, we are going to enable the TAS configuration by entering:
+
+`$ dr mup1cc -d /dev/ttyACM0 -m ipatch -i tas_configure.patch.yaml`
+
+Then immediately after, fetch the TAS configuration:
+
+`$ dr mup1cc -d /dev/ttyACM0 -m fetch -i tas_baseline.yaml`
+
+You should see the configuration loaded and `config-pending` set to true. This means that the configuration has been loaded and is waiting for the clock to reach the set admin base time that was set. Once this happens, TAS will be enabled.
+
+Once the TAS has been enabled, the IxNetwork can be set-up for testing. Load the 802.1Qbv - Talker and Listener sample (the second one) in **Files->Samples->TSN**:
+
+![alt text](./resources/ixnetwork-tas-sample-test.png)
+
+Map the master port to a port, in this example, it is mapped to port 3. Map the slave port to a different port, in this example, it is port 4.
+
+![alt text](./resources/ixnetwork-ports.png)
+
+Now you can begin the test by clicking the **Test** button and you should see traffic coming into the Novus Mini's RX ports at the correct time intervals.
+
+To verify this, click Capture:
+
+![alt text](./resources/ixnetwork-tas-capture-button.png)
+
+Then click **Ethernet - 002** and ensure that **Enable Data Capture** is enabled:
+
+![alt text](./resources/ixnetwork-tas-capture-set-up.png)
+
+Then click the Play Capture button:
+
+![alt text](./resources/ixnetwork-tas-play-capture.png)
+
+Let this run for about 5-10 seconds, then click the same button to end the capture. Then expand the Captured Files tab to download the data capture:
+
+![alt text](./resources/ixnetwork-tas-data-capture-file.png)
+
+Open the file in Wireshark and you can see the packets in each gate come in at about 125 microseconds apart:
+
+![alt text](./resources/ixnetwork-tas-wireshark.png)
+
+
+When finished, in the terminal, ensure that you clean up the TAS configuration by entering:
+
+`$ dr mup1cc -d /dev/ttyACM0 -m ipatch -i tas_teardown.patch.yaml`
 
 ### CBS (IEEE 802.1Qav)
 #### Description:
@@ -396,7 +512,7 @@ The Credit Based Shaper (CBS) is in compliance with IEEE 802.1Qav. Credit Based 
 
 #### Shaping Queue 0 using VelocityDrive CT GUI
 
-In this set-up, there will be 2 endpoints with the LAN969x switch in between. One endpoint will send best effort traffic, and the other will recieve the credit shaped output of the best effort traffic from the Network Switch. 
+In this setup, there will be 2 endpoints with the LAN969x switch in between. One endpoint will send best effort traffic, and the other will recieve the credit shaped output of the best effort traffic from the Network Switch. 
 
 In the VelocityDrive CT, click on the Configurations tab on the top:
 
