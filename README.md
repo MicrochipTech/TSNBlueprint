@@ -44,7 +44,7 @@ Components required for this blueprint are found in ***Table 1*** below.
 | Category | Requirement | Description |
 | :---: | :--- | :--- |
 | **Hardware** | **Keysight Novus Mini** | Network Endpoint |
-| **Hardware** | **Velocity Switch EV23X71A** | Network Switch (Firmware Version: PelocitySP-v2026.06-1LAN969x)|
+| **Hardware** | **Microchip Switch EV23X71A** | Network Switch (Firmware Version: PelocitySP-v2026.06-1LAN969x)|
 | **Hardware** | **(4x) Ethernet Cables** | Ethernet Connection Cables |
 | **Hardware** | **(2x) USB Cables** | USB Connection Cables |
 | **Hardware** | **Linux Computer** | Linux Computer Capable of Elevated Permissions (Ubuntu 22.04 was used for guides in this blueprint)|
@@ -60,7 +60,7 @@ Components required for this blueprint are found in ***Table 1*** below.
 <a name="blueprint-prerequisites"></a>
 ## Blueprint Prerequisites
 
-It is assumed that both Git and Docker are already installed and available on your machine.
+It is assumed that Docker, Git, and Wireshark are already installed and available on your machine.
 
 To verify that docker is installed run the following command and verify the output.
 
@@ -101,12 +101,32 @@ usage: git [--version] [--help] [-C <path>] [-c <name>=<value>]
 ...
 ```
 
+To verify that wireshark is installed run the following command and verify the output.
+```
+$ wireshark --help
+...
+
+Usage: wireshark [options] ... [ <infile> ]
+
+Capture interface:
+  -i <interface>, --interface <interface>
+                           name or idx of interface (def: first non-loopback)
+  -f <capture filter>      packet filter in libpcap filter syntax
+  -s <snaplen>, --snapshot-length <snaplen>
+                           packet snapshot length (def: appropriate maximum)
+  -p, --no-promiscuous-mode
+                           don't capture in promiscuous mode
+
+...
+```
 If you do not have docker and git utilities installed and are running a Linux distribution that has ``apt`` you can run the following commands to install the utilities.
 
 ```
 $ sudo apt install docker.io
 
 $ sudo apt install git
+
+$ sudo apt install wireshark
 ```
 
 <a name="blueprint-setup"></a>
@@ -121,7 +141,7 @@ To configure the blueprint, follow these steps:
 <a name="hardware-setup"></a>
 ### Hardware Setup
 
-This section defines how to set up the hardware. The Keysight Novus Mini acts as the endpoints. The Velocity Switch EV23X71A is the network switch. Use the following diagrams and instructions to set up the hardware. 
+This section defines how to set up the hardware. The Keysight Novus Mini acts as the endpoints. The Microchip Switch EV23X71A is the network switch. Use the following diagrams and instructions to set up the hardware. 
 
 ![TSN_TOPOLOGY](./resources/blueprint_topology.png)
 <h4 align="center">Blueprint Schematic</h4>
@@ -130,16 +150,16 @@ This section defines how to set up the hardware. The Keysight Novus Mini acts as
 <br>
 
 ![switch_connections](./resources/ethernet_connector_faces.png)
-<h4 align="center">Recommended Velocity Switch EV23X71A Ports</h4>
+<h4 align="center">Recommended Microchip Switch EV23X71A Ports</h4>
 <br>
 <br>
 
 ![switch_USB](./resources/switch_usb.png)
-<h4 align="center">USB Port callout on Velocity Switch EV23X71A Network Switch</h4>
+<h4 align="center">USB Port callout on Microchip Switch EV23X71A Network Switch</h4>
 <br>
 <br>
 
-1. Use the USB C port of the Velocity Switch EV23X71A to connect to the Linux Computer via USB.
+1. Use the USB C port of the Microchip Switch EV23X71A to connect to the Linux Computer via USB.
 
 1. Use the maintenance port of the Keysight Novus Mini to connect to the Linux Computer via Ethernet.
 
@@ -520,11 +540,31 @@ In the VelocityDrive CT, click on the Configurations tab on the top:
 
 Then click the **+** on the right hand side to create a new Configuration.
 
-Open the new configuration and click the bookmark icon to make a local copy of the configuration currently running on the switch:
+Open the new configuration and click the bookmark icon to make a local copy of the configuration that is currently running on the switch:
 
 ![alt text](./resources/data_store.png)
 
-To follow this guide, select port 11. To select port 11 open the configuration and click into **interfaces -> interface -> interface[name=11] -> eth-qos ->config -> traffic_class_shapers**:
+To follow this setup, enable CVLAN and PVID for ports 11 and 12. To enable CVLAN and PVID click into **/ (root) -> interface -> interface[name='11'] -> bridge-port**. Click on the **port-type (identityref)** and the **pvid (dot1qtypes:vlan-index-type -> uint32)**, then click **Add Selected**. Modify the **port-type** field to be the item that says "c-vlan-bridge", and the pvid field to be "2". 
+
+![alt text](./resources/cvlan_pvid_enable.png)
+
+Repeat the steps above to enable and set CVLAN and PVID for interface 12.
+
+![alt text](./resources/cvlan_pvid_enable_12.png)
+
+Then, add the **filtering database** by traveling to **/ (root) -> bridges -> bridge[name='b0'] -> component -> component[name='c0'] -> filtering-database -> vlan-registration-entry -> vlan-registration-entry[database-id='x'][vids='y']**. Set the vids to "2", and the entry type to "static".
+
+![alt text](./resources/filtering_db_entry.png)
+
+Once the filtering database entry is added, the **PCP Decoding Map** will need to be added for ports 11 and 12. Click into **/ (root) -> interfaces -> interface[name='11'] -> bridge-port -> pcp-decoding-table -> pcp-decoding-map -> pcp-decoding-map[]** and set the **pcp (pcp-selection-type -> enumeration)** **value** field to "8P0D". Repeat for interface 12.
+
+![alt text](./resources/8P0D.png)
+
+Then, click into **/ (root) -> interfaces -> interface -> interface[name='11'] -> bridge-port -> pcp-decoding-table -> pcp-decoding-map -> pcp-decoding-map[pcp='8P0D'] -> priority-map -> priority-map[priority-code-point='0']**. Set the **priority-code-point (priority-type -> uint8)** and **priority (priority-type -> uint8)** fields to "0", and ensure that **drop-eligible (boolean)** is disabled. Repeat steps for interface 12. 
+
+![alt text](./resources/pcp_tc_map_0.png)
+
+Now, click into **/ (root) -> interfaces -> interface -> interface[name=11] -> eth-qos ->config -> traffic_class_shapers**:
 
 ![alt text](./resources/config_list.png)
 
@@ -544,7 +584,7 @@ Enter the desired Idle-Slope for traffic class 0 in Kbps, or follow this example
 
 ![alt text](./resources/modify_idle_slope.png)
 
-To configure more traffic classes, return to the **traffic-class-shapers** section of the resources tree, and select **Add Item** until you have your desired number of traffic classes, and then click into the desired traffic class and follow the steps as previously seen to configure each class individually.
+To configure more traffic classes, return to the **traffic-class-shapers** section of the resources tree, and select **Add Item** until you have your desired number of traffic classes, and then click into the desired traffic class and follow the steps as previously seen to configure each class individually. Repeat the steps for interface 12.
 
 Now, on the IxNetwork select the **Files** button in the top left corner of the suite:
 
@@ -594,6 +634,10 @@ After selecting **Port 3**, return your attention to the **Ethernet Topology** a
 Select **OK**:
 
 ![Confirm_Port_4](./resources/okay_button_port_sel.png)
+
+Select the **Ethernet 1** button within the **Ethernet Topology 1** box. On the menu that is brought up, click into **VLAN-1** and click the check-box to enable VLAN. Set the VLAN ID-1 box to "2", and the Priority-1 box to "3". Repeat for the **Ethernet 2** button within the **Ethernet Topology 2** box.
+
+![alt text](./resources/packet_vlan_pcp_enable.png)
 
 Select the **Traffic** tab in the top right area of the suite:
 
