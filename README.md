@@ -44,7 +44,7 @@ Components required for this blueprint are found in ***Table 1*** below.
 | Category | Requirement | Description |
 | :---: | :--- | :--- |
 | **Hardware** | **Keysight Novus Mini** | Network Endpoint |
-| **Hardware** | **Microchip Switch EV23X71A** | Network Switch (Firmware Version: PelocitySP-v2026.06-1LAN969x)|
+| **Hardware** | **Velocity Switch EV23X71A** | Network Switch (Firmware Version: PelocitySP-v2026.06-1LAN969x)|
 | **Hardware** | **(4x) Ethernet Cables** | Ethernet Connection Cables |
 | **Hardware** | **(2x) USB Cables** | USB Connection Cables |
 | **Hardware** | **Linux Computer** | Linux Computer Capable of Elevated Permissions (Ubuntu 22.04 was used for guides in this blueprint)|
@@ -141,7 +141,7 @@ To configure the blueprint, follow these steps:
 <a name="hardware-setup"></a>
 ### Hardware Setup
 
-This section defines how to set up the hardware. The Keysight Novus Mini acts as the endpoints. The Microchip Switch EV23X71A is the network switch. Use the following diagrams and instructions to set up the hardware. 
+This section defines how to set up the hardware. The Keysight Novus Mini acts as the endpoints. The Velocity Switch EV23X71A is the network switch. Use the following diagrams and instructions to set up the hardware. 
 
 ![TSN_TOPOLOGY](./resources/blueprint_topology.png)
 <h4 align="center">Blueprint Schematic</h4>
@@ -150,16 +150,16 @@ This section defines how to set up the hardware. The Keysight Novus Mini acts as
 <br>
 
 ![switch_connections](./resources/ethernet_connector_faces.png)
-<h4 align="center">Recommended Microchip Switch EV23X71A Ports</h4>
+<h4 align="center">Recommended Velocity Switch EV23X71A Ports</h4>
 <br>
 <br>
 
 ![switch_USB](./resources/switch_usb.png)
-<h4 align="center">USB Port callout on Microchip Switch EV23X71A Network Switch</h4>
+<h4 align="center">USB Port callout on Velocity Switch EV23X71A Network Switch</h4>
 <br>
 <br>
 
-1. Use the USB C port of the Microchip Switch EV23X71A to connect to the Linux Computer via USB.
+1. Use the USB C port of the Velocity Switch EV23X71A to connect to the Linux Computer via USB.
 
 1. Use the maintenance port of the Keysight Novus Mini to connect to the Linux Computer via Ethernet.
 
