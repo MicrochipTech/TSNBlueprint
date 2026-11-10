@@ -1,5 +1,5 @@
 # tas_configure.patch.yaml
-# TAS configuration — 8 entries, one TC open at a time
+# TAS configuration — 8 entries, one TC open at a time (with the exception of TC0)
 # Cycle: 999,840 ns (~1 ms) — slots need not land on the hardware tick
 # Each TC slot: 124,980 ns (8 × 124,980 = 999,840) ✓
 #
@@ -16,7 +16,7 @@
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
      ieee802-dot1q-sched-bridge:gate-parameter-table/admin-gate-states"
-  : 255      # all gates open between cycles
+  : 255      # all gates open when TAS is not active
 
 # ── Cycle time: 999,840 ns ───────────────────────────────────────
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
@@ -53,7 +53,7 @@
 
 # ── GCL entries — 8 entries, one test TC per slot, TC0 bit ALWAYS set ──
 # TC0 carries gPTP Sync/Follow_Up. If any entry fully closes TC0, gPTP
-# loses sync and TAS timing itself becomes unreliable — see panel below.
+# loses sync and TAS timing itself becomes unreliable
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
      ieee802-dot1q-sched-bridge:gate-parameter-table/\
