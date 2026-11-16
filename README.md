@@ -21,17 +21,17 @@ This document is a guide for setting up a functional TSN network to start the jo
       - [5.1.1 Description](#511-description)
       - [5.1.2 Simple Grandmaster/Slave Configuration Steps](#512-simple-grandmasterslave-configuration-steps)
       - [5.1.3 Adding a Second Switch](#513-adding-a-second-switch)
-      - [5.1.4 Homework](#514-homework)
+      - [5.1.4 Adding a Third Switch](#514-adding-a-third-switch)
     - [5.2 TAS (IEEE 802.1Qbv)](#52-tas-ieee-8021qbv)
       - [5.2.1 Description](#521-description)
       - [5.2.2 8 Queue Gates Configuration Steps](#522-8-queue-gates-configuration-steps)
       - [5.2.3 Adding a Second Switch](#523-adding-a-second-switch)
-      - [5.2.4 Homework](#524-homework)
+      - [5.2.4 Adding a Third Switch](#524-adding-a-third-switch)
     - [5.3 CBS (IEEE 802.1Qav)](#53-cbs-ieee-8021qav)
       - [5.3.1 Description](#531-description)
       - [5.3.2 Shaping Queue 0 Configuration Steps](#532-shaping-queue-0-configuration-steps)
       - [5.3.3 Adding a Second Switch](#533-adding-a-second-switch)
-      - [5.3.4 Homework](#534-homework)
+      - [5.3.4 Adding a Third Switch](#534-adding-a-third-switch)
 - [6. Leveraging Your Network for Learning and Growth](#6-leveraging-your-network-for-learning-and-growth)
 - [7. Documentation and Support](#7-documentation-and-support)
 - [8. Glossary](#8-glossary)
@@ -487,13 +487,15 @@ Run the same test again.
 
 You should expect to see similiar results in the **PTP Drill Down** table, especially similiar offset times.
 
-#### 5.1.4 Homework
-If you were to add a third switch, how would you lay out the topology? Consider the sample in [Appendix C](#appendix-c-hardware-setup-for-3-switches).
+#### 5.1.4 Adding a Third Switch
 
-Does the layout have any potential impacts on the PTP statistics?
+Change the hardware configuration to match the topology found in [Appendix C](#appendix-c-hardware-setup-for-3-switches).
 
-Would choosing a different grandmaster (GM) influence results?
+Repeat the gPTP configuration steps, starting in [5.1.2 Simple Grandmaster/Slave Configuration Steps](#512-simple-grandmasterslave-configuration-steps), for the 3rd switch which will setup gPTP on the third switch. Optionally, you can use the PTP project in the configuration folder to load the configuration to save time.
 
+Run the same test again. 
+
+You should expect to see similiar results in the **PTP Drill Down** table, especially similiar offset times.
 
 ### 5.2 TAS (IEEE 802.1Qbv)
 #### 5.2.1 Description
@@ -503,13 +505,13 @@ The Time Aware Shaper (TAS) coordinates with gPTP (IEEE 802.1AS) as a shared tim
 
 #### 5.2.2 8 Queue Gates Configuration Steps
 
-In this setup, there will be 2 endpoints with the LAN969x switch in between. The switch will be configured to have 8 queue gates or traffic classes running on roughly a 1 ms cycle. Each gate will be open for approximately 125 microseconds. (With the exception of traffic class 0, which will be open at all times).
+In this setup, there will be 2 endpoints with the LAN969x switch in between. The switch will be configured to have 8 queue gates or traffic classes running on roughly a 1 ms cycle. Each gate will be open for approximately 125 microseconds.
 
 TAS will be configured on port 12, which will be the egress port. This means that the test will work in a unidirectional flow (Novus mini port 3 -> Switch port 11 -> Switch port 12 -> Novus mini port 4).
 
 ![alt text](./resources/tas_timeline.png)
 
-Note: Traffic Class 0 (TC0) must remain open for gPTP traffic to continue as the timing relies on gPTP sychronization. Closing it will cause the timing to be unreliable and unexpected behavior in TAS can occur.
+Note: Ensure that Traffic Class 0 (TC0) is included in the Gate Control List (GCL) schedule so that gPTP packets have an opportunity to pass through the switch during each cycle. This allows time synchronization messages to be exchanged while maintaining the intended TAS schedule.
 
 1. To begin, make sure you have the configuration loaded from the [Simple Grandmaster/Slave Configuration Steps](#512-simple-grandmasterslave-configuration-steps) section. If you have not done so, you can either go to gPTP section and follow the steps there or load the gPTP configuration that is in the configuration directory. 
 
@@ -630,13 +632,17 @@ Run the same test again.
 
 The results should be similiar to the 1 switch configuration.
 
-#### 5.2.4 Homework
-If you were to add a third switch, how would you lay out the topology? Consider the sample in [Appendix C](#appendix-c-hardware-setup-for-3-switches).
+#### 5.2.4 Adding a Third Switch
 
+Change the hardware configuration to match the topology found in [Appendix C](#appendix-c-hardware-setup-for-3-switches).
 
-Does the layout have any potential impacts on the TAS results?
+Repeat the TAS configuration steps, starting in [5.2.2 8 Queue Gates Configuration Steps](#522-8-queue-gates-configuration-steps), for the 3rd switch which will setup TAS on the third switch. Optionally, you can use the TAS project in the configuration folder to load the configuration to save time.
 
-What are some real-world use cases that you can think of where TAS is beneficial?
+TAS should be configured for port 12 on all switches, which is the egress port.
+
+Run the same test again.
+
+The results should be similiar to the 1 switch configuration.
 
 ### 5.3 CBS (IEEE 802.1Qav)
 #### 5.3.1 Description:
@@ -788,14 +794,17 @@ Run the same test again.
 
 The results should be similiar or slightly lower than the 1 switch set-up.
 
-#### 5.3.4 Homework
-What changes to the results would you expect compared to the previous configuration with one switch?
+#### 5.3.4 Adding a Third Switch
 
-If you were to add a third switch, how would you lay out the topology? Consider the sample in [Appendix C](#appendix-c-hardware-setup-for-3-switches).
+Change the hardware configuration to match the topology found in [Appendix C](#appendix-c-hardware-setup-for-3-switches).
 
+Repeat the CBS configuration steps, starting from the [5.3.2 Shaping Queue 0 Configuration Steps](#532-shaping-queue-0-configuration-steps), for the 3rd switch which will setup CBS on the third switch. Optionally, you can use the CBS project in the configuration folder to load the configuration to save time.
 
-Does the layout have any potential impacts on the CBS results?
+CBS should be configured for port 11 on all switches, which is the ingress port.
 
+Run the same test again.
+
+The results should be similiar or slightly lower than the 1 switch set-up.
 
 <a name="6-leveraging-your-network-for-learning-and-growth"></a>
 ## 6. Leveraging Your Network for Learning and Growth

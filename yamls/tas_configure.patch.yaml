@@ -70,7 +70,7 @@
   : index: 2
     operation-name: ieee802-dot1q-sched:set-gate-states
     time-interval-value: 124980
-    gate-states-value: 3        # TC0 + TC1 (1+2)
+    gate-states-value: 2        # TC1 
 
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
@@ -79,7 +79,7 @@
   : index: 3
     operation-name: ieee802-dot1q-sched:set-gate-states
     time-interval-value: 124980
-    gate-states-value: 5        # TC0 + TC2 (1+4)
+    gate-states-value: 4        # TC2 
 
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
@@ -88,7 +88,7 @@
   : index: 4
     operation-name: ieee802-dot1q-sched:set-gate-states
     time-interval-value: 124980
-    gate-states-value: 9        # TC0 + TC3 (1+8)
+    gate-states-value: 8        # TC3 
 
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
@@ -97,7 +97,7 @@
   : index: 5
     operation-name: ieee802-dot1q-sched:set-gate-states
     time-interval-value: 124980
-    gate-states-value: 17       # TC0 + TC4 (1+16)
+    gate-states-value: 16       # TC4 
 
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
@@ -106,7 +106,7 @@
   : index: 6
     operation-name: ieee802-dot1q-sched:set-gate-states
     time-interval-value: 124980
-    gate-states-value: 33       # TC0 + TC5 (1+32)
+    gate-states-value: 32       # TC5
 
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
@@ -115,7 +115,7 @@
   : index: 7
     operation-name: ieee802-dot1q-sched:set-gate-states
     time-interval-value: 124980
-    gate-states-value: 65       # TC0 + TC6 (1+64)
+    gate-states-value: 64       # TC6 
 
 - ? "/ietf-interfaces:interfaces/interface[name='12']/\
      ieee802-dot1q-bridge:bridge-port/\
@@ -124,7 +124,7 @@
   : index: 8
     operation-name: ieee802-dot1q-sched:set-gate-states
     time-interval-value: 124980
-    gate-states-value: 129      # TC0 + TC7 (1+128)
+    gate-states-value: 128      # TC7 
 
 # ── Note on admin-cycle-time-extension ───────────────────────────
 # Default value in the device is 256 ns (very small)
